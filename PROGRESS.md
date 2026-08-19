@@ -134,6 +134,21 @@ Full request/response JSON for all four is in the session transcript.
 - Run with: `pytest tests/ -v` (from the project root, with `.venv` activated and
   `requirements-dev.txt` installed).
 
+## Built in Phase 5 — one-command run script
+
+- `run.sh` at the project root satisfies TASK.md's "one command way to run it": creates `.venv`
+  if it doesn't exist, installs `backend/requirements.txt` only if it's changed since the last
+  install (tracked via a stamp file `.venv/.requirements.installed`, compared with `-nt`), then
+  starts `uvicorn backend.main:app --port 8000`. Idempotent — safe to re-run; a second run with
+  no requirements changes skips straight to starting the server.
+- Verified directly: (1) first run from an existing `.venv` — installed deps once, server came
+  up, `GET /` returned 200; (2) immediate re-run — printed "Dependencies already up to date.",
+  skipped install, server came up; (3) run from a fully clean state (temporarily moved `.venv`
+  aside) — created a new venv, installed deps, server came up. Original `.venv` restored
+  afterward.
+- `CLAUDE.md` updated: one-command instructions (`chmod +x run.sh && ./run.sh`) are now the
+  primary "how to run it" path, with the manual step-by-step kept as a collapsed fallback.
+
 ## Left to do / not yet done
 - [ ] Browser smoke test of the actual UI — no browser automation tool was available in this
       session (user chose not to install the Claude in Chrome extension). The HTML/JS was
@@ -141,8 +156,8 @@ Full request/response JSON for all four is in the session transcript.
       status (`completed`, `failed`, `max_steps_exceeded`), but the page itself has not been
       visually confirmed in a real browser. **Recommend opening http://localhost:8000 once and
       running all three scenarios by hand to confirm the UI renders/colors as expected.**
-- [ ] Confirm run/start instructions in CLAUDE.md work from a fully clean checkout (only tested
-      from the same working tree used to build it so far).
+- [x] Confirm run/start instructions work from a fully clean checkout — `run.sh` verified from a
+      clean-state `.venv` (see Phase 5 above).
 - [ ] Screen recording of the three scenarios (per TASK.md submission requirements) — `demo.md`
       has the exact commands and expected output ready; recording itself is on the user.
 - [x] Decisions file (~half page, per TASK.md submission requirements) — `decisions.md`.

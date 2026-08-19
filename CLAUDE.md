@@ -14,17 +14,29 @@ FastAPI gives async background tasks for free (needed to run steps in the backgr
 frontend polls) and Pydantic models double as both the in-memory record and the JSON response
 shape, with no serialization code to write. Small, standard, easy to defend.
 
-## How to run it
+## How to run it (one command)
 
 ```bash
 cd /Users/ishwarya/Desktop/kredete-agent-run-loop
+chmod +x run.sh && ./run.sh
+```
+
+`run.sh` creates `.venv` if it doesn't exist, installs `backend/requirements.txt` only if it's
+changed since the last run (via a stamp file in `.venv`), and starts Uvicorn on port 8000. Safe
+to re-run any time — it's idempotent, and picks up right where it left off on a second run.
+
+Then open http://localhost:8000 in a browser — the frontend is served from `/` by the same
+process as the API, so everything is on one origin and one port. Ctrl-C stops the server.
+
+<details>
+<summary>Manual steps, if you'd rather not use the script</summary>
+
+```bash
 python3 -m venv .venv && source .venv/bin/activate   # first time only
 pip install -r backend/requirements.txt              # first time only
 uvicorn backend.main:app --reload --port 8000
 ```
-
-Then open http://localhost:8000 in a browser — the frontend is served from `/` by the same
-process as the API, so everything is on one origin and one port.
+</details>
 
 For the three-scenario walkthrough (normal run, duplicate idempotency key, forced failure), see
 `demo.md` for exact curl commands and expected output.
@@ -59,6 +71,7 @@ simulated work time.
 ## Project layout
 
 ```
+run.sh                        one-command start: venv + deps + server (see above)
 backend/
   main.py                  FastAPI app, in-memory run store, mock tool, run executor,
                             loop bounding, idempotency, credit accounting
