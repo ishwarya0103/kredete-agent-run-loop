@@ -4,6 +4,7 @@ behavior asserted here."""
 
 import time
 
+import backend.main as main_module
 from backend.main import MAX_STEPS, STEP_COST
 
 TERMINAL_STATUSES = {"completed", "failed", "max_steps_exceeded"}
@@ -128,6 +129,31 @@ class TestPartialFailure:
         final_failed = client.get(f"/runs/{failed['id']}").json()
         assert final_failed["status"] == "failed"
         assert final_failed["credits_spent"] == 1 * STEP_COST
+
+    def test_unexpected_exception_lands_run_in_failed_state_not_stuck_running(
+        self, client, monkeypatch
+    ):
+        # Not the scripted fail-on-step-N convention -- a genuinely unanticipated crash inside
+        # the mocked tool call itself. The run must still reach a terminal state, not hang at
+        # "running" forever.
+        def boom(goal, step_num):
+            raise RuntimeError("simulated unexpected tool crash")
+
+        monkeypatch.setattr(main_module, "mock_web_search", boom)
+
+        goal = "find the best budget espresso machine"
+        resp = create_run(client, goal, "unexpected-crash-1")
+        run_id = resp.json()["id"]
+
+        final = wait_for_terminal(client, run_id)
+        assert final["status"] == "failed"
+        # step 0 ("Plan created.") doesn't call mock_web_search, so it completes; step 1 is the
+        # first real tool call and is where the crash happens.
+        assert len(final["steps"]) == 2
+        assert final["steps"][0]["status"] == "completed"
+        assert final["steps"][1]["status"] == "failed"
+        assert final["credits_spent"] == 1 * STEP_COST
+        assert final["output"] is not None
 
 
 class TestCreditPrecision:

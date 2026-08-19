@@ -149,6 +149,26 @@ Full request/response JSON for all four is in the session transcript.
 - `CLAUDE.md` updated: one-command instructions (`chmod +x run.sh && ./run.sh`) are now the
   primary "how to run it" path, with the manual step-by-step kept as a collapsed fallback.
 
+## Phase 6 — compliance audit findings + robustness fix
+
+A line-by-line re-read of TASK.md against the actual code/files (not against this progress log)
+surfaced one real gap: `execute_run()` only handled the one *scripted* failure mode
+(`fail-on-step-N`) via an explicit `if` branch. There was no `try/except` around the actual tool
+call, so a genuinely unexpected error (a real bug, not the intentional test convention) would
+have crashed the background task silently and left the run stuck at `"running"` forever — no
+failed status, no terminal state, ever surfaced to the API consumer.
+
+Fixed: the tool-call line (`step.result = ... mock_web_search(...)`) is now wrapped in
+`try/except Exception`. On any unexpected exception, the run gets the same treatment as a
+scripted failure — `status: "failed"`, a generic error message, credits already spent on prior
+completed steps kept (not refunded), same retry guidance. Added
+`test_unexpected_exception_lands_run_in_failed_state_not_stuck_running` (monkeypatches
+`mock_web_search` to raise `RuntimeError`, asserts the run still reaches `"failed"` with correct
+credits). Full suite re-run: **11/11 passing**, no regressions.
+
+Other audit findings (browser-untested frontend, decisions.md over length, demo.md not
+referencing run.sh) are tracked below / being addressed as follow-ups.
+
 ## Left to do / not yet done
 - [ ] Browser smoke test of the actual UI — no browser automation tool was available in this
       session (user chose not to install the Claude in Chrome extension). The HTML/JS was
@@ -160,7 +180,8 @@ Full request/response JSON for all four is in the session transcript.
       clean-state `.venv` (see Phase 5 above).
 - [ ] Screen recording of the three scenarios (per TASK.md submission requirements) — `demo.md`
       has the exact commands and expected output ready; recording itself is on the user.
-- [x] Decisions file (~half page, per TASK.md submission requirements) — `decisions.md`.
+- [x] Decisions file (per TASK.md submission requirements) — `decisions.md`. Was ~650 words
+      (too long) per a compliance audit; trim to ~250-300 words in progress, see Phase 6.
 - [ ] The user's own AI note (per TASK.md submission requirements) — deliberately not written by
       AI; `ai-context-summary.md` is reference material for it, not a substitute.
 - [ ] Final submission packaging (repo link/zip, README/one-command-run confirmation) — not

@@ -117,7 +117,21 @@ async def execute_run(run_id: str) -> None:
             )
             return
 
-        step.result = "Plan created." if i == 0 else mock_web_search(run.goal, i)
+        try:
+            step.result = "Plan created." if i == 0 else mock_web_search(run.goal, i)
+        except Exception:
+            step.status = "failed"
+            step.result = f"Tool call failed unexpectedly on step {i + 1}."
+            run.status = "failed"
+            run.output = (
+                f"Run failed on step {i + 1} of {len(plan)} due to an unexpected error. "
+                f"{run.credits_spent} credits were spent on the {i} completed step(s) before "
+                f"the failure and are kept, not refunded, since that work genuinely happened. "
+                f"To retry, submit a new POST /runs with a new Idempotency-Key -- this is a "
+                f"fresh attempt, not a resume of this failed run."
+            )
+            return
+
         step.status = "completed"
         run.credits_spent += STEP_COST
 
