@@ -1,9 +1,9 @@
 # Demo script — three required scenarios
 
 Run these one at a time, in order, against a freshly started server. Each block is one command
-to paste and run, followed by what you should see and what to say about it.
+to paste and run, followed by what you should see.
 
-## Setup (do this once, before recording, or as the first thing on camera)
+## Setup
 
 ```bash
 cd /Users/ishwarya/Desktop/kredete-agent-run-loop
@@ -12,8 +12,8 @@ uvicorn backend.main:app --port 8000
 ```
 
 Leave that running in one terminal. Run the commands below from a second terminal. (You can also
-have http://localhost:8000 open in a browser tab to show the UI updating live alongside the curl
-output, but the curl output alone is enough to narrate from.)
+have http://localhost:8000 open in a browser tab to watch the UI update live alongside the curl
+output.)
 
 ---
 
@@ -29,9 +29,6 @@ curl -s -X POST http://localhost:8000/runs \
 **What you'll see:** a run record with `"status": "pending"`, an empty `"steps": []`, and
 `"credits_spent": 0`. Note the `"id"` field — that's the run id.
 
-**Say:** "The POST returns immediately, before any steps have run — execution happens in the
-background so the client isn't blocked."
-
 Now poll it (swap in the real id from the previous response, or just wait ~5 seconds and rerun
 this a couple of times to watch steps fill in):
 
@@ -42,9 +39,6 @@ curl -s http://localhost:8000/runs/<RUN_ID> | python3 -m json.tool
 **What you'll see (after ~4-5 seconds):** `"status": "completed"`, 4 steps each
 `"status": "completed"` with a `"result"` string, a populated `"output"` field, and
 `"credits_spent": 40` (4 steps × 10 credits each).
-
-**Say:** "Every completed step adds a fixed, integer number of credits — 10 per step, 4 steps,
-40 credits, no floating point anywhere in that math."
 
 ---
 
@@ -62,10 +56,6 @@ curl -s -X POST http://localhost:8000/runs \
 **What you'll see:** the *same* `"id"` as Scenario 1's run, `"status": "completed"` (or whatever
 state it's currently in if you run this before it finishes), and `"credits_spent"` unchanged from
 before — not doubled.
-
-**Say:** "Same Idempotency-Key means this is treated as the same request arriving twice — the
-server hands back the original run instead of starting a new one or charging credits again. This
-works regardless of whether the original run had already finished."
 
 ---
 
@@ -89,11 +79,6 @@ result, step 2 `"status": "failed"` with an error result, and no further steps. 
 10` — only the one completed step before the failure. The `"output"` field spells out that 10
 credits were spent and kept (not refunded), and that retrying means a new `POST /runs` with a new
 `Idempotency-Key`, not resuming this run.
-
-**Say:** "The run stops cleanly at the point of failure. Credits already spent on the step that
-actually completed are kept — that work genuinely happened — but nothing further runs. To retry,
-you submit a brand-new request with a new idempotency key; this failed run itself is terminal and
-never resumes."
 
 ---
 
