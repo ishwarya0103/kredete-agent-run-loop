@@ -52,5 +52,3 @@ demonstrated with curl. See `demo.md` for the exact commands.
   mid-run failure is handled, how credits are counted, and the one trade-off I'm least sure about.
 - **`demo.md`** — exact curl commands to reproduce the three required scenarios (normal run,
   duplicate request, forced failure), with expected output for each.
-- **`ai-context-summary.md`** — a technical summary of what was built and why, for my own
-  reference while preparing the walkthrough. Not the submission's AI note.
