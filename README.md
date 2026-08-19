@@ -52,3 +52,5 @@ demonstrated with curl. See `demo.md` for the exact commands.
   mid-run failure is handled, how credits are counted, and the one trade-off I'm least sure about.
 - **`demo.md`** — exact curl commands to reproduce the three required scenarios (normal run,
   duplicate request, forced failure), with expected output for each.
+- **`ai-note.md`** — the required AI note: what I used Claude Code for, what I pushed back on,
+  and the one thing it got wrong that I caught.
