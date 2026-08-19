@@ -181,7 +181,7 @@ referencing run.sh) are tracked below / being addressed as follow-ups.
 - [ ] Screen recording of the three scenarios (per TASK.md submission requirements) — `demo.md`
       has the exact commands and expected output ready; recording itself is on the user.
 - [x] Decisions file (per TASK.md submission requirements) — `decisions.md`. Was ~650 words
-      (too long) per a compliance audit; trim to ~250-300 words in progress, see Phase 6.
+      (too long) per a compliance audit; trimmed to 295 words, all four required sections kept.
 - [ ] The user's own AI note (per TASK.md submission requirements) — deliberately not written by
       AI; `ai-context-summary.md` is reference material for it, not a substitute.
 - [ ] Final submission packaging (repo link/zip, README/one-command-run confirmation) — not
