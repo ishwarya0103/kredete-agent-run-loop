@@ -108,6 +108,32 @@ Full request/response JSON for all four is in the session transcript.
   `Idempotency-Key` header and status values in the API section, and the new files in the project
   layout.
 
+## Built in Phase 4 — automated tests
+
+- `tests/test_run_loop.py` (10 tests, pytest + FastAPI `TestClient`) covering exactly the three
+  hard parts: normal run (status/step-count/credits), loop bounding (stops at `MAX_STEPS` with
+  `max_steps_exceeded`, credits reflect only completed steps, plus a sanity check that a
+  within-cap plan is unaffected), idempotency (same key twice returns the same run id and
+  unchanged credits, including a back-to-back "still running" case; no key means a fresh run
+  every time), partial failure (`failed` status, spent credits kept, a retry with a new key is
+  a new run that doesn't touch the failed run's record), and credit precision (exact integers
+  across several scenarios, and idempotent replays never add credits).
+- `tests/conftest.py`: autouse fixture clears the in-memory `RUNS`/`IDEMPOTENCY_KEYS` dicts
+  between tests and monkeypatches `STEP_DELAY_SECONDS` to `0` so tests run instantly instead of
+  waiting on the real 1s-per-step simulated delay.
+- Added `STEP_DELAY_SECONDS` constant to `backend/main.py` (was a hardcoded `asyncio.sleep(1)`)
+  specifically so tests could make it configurable — this is the only behavior-neutral code
+  change made to support testing.
+- `pytest.ini` (`pythonpath = .`) so `import backend.main` resolves when running `pytest` from
+  the project root. `backend/requirements-dev.txt` adds `pytest` and `httpx` (needed by
+  FastAPI's `TestClient`) on top of the runtime requirements.
+- **Result: all 10 tests passed on the first run** — no gap between the spec and the
+  implementation was found this way. One harmless warning appears in the output (Starlette 1.6.0
+  suggesting a successor test-transport package, `httpx2`, in place of `httpx`) — not a bug, not
+  acted on, noted here in case it's noticed during the walkthrough.
+- Run with: `pytest tests/ -v` (from the project root, with `.venv` activated and
+  `requirements-dev.txt` installed).
+
 ## Left to do / not yet done
 - [ ] Browser smoke test of the actual UI — no browser automation tool was available in this
       session (user chose not to install the Claude in Chrome extension). The HTML/JS was

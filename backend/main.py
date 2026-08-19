@@ -15,6 +15,7 @@ app = FastAPI(title="Kredete Agent Run Loop")
 
 MAX_STEPS = 5  # hard cap on steps executed per run
 STEP_COST = 10  # credits charged per completed step (integer, no floats anywhere)
+STEP_DELAY_SECONDS = 1  # simulated per-step work time; tests monkeypatch this to 0
 
 FAIL_STEP_PATTERN = re.compile(r"fail-on-step-(\d+)", re.IGNORECASE)
 
@@ -101,7 +102,7 @@ async def execute_run(run_id: str) -> None:
 
         step = StepModel(index=i, description=description, status="running")
         run.steps.append(step)
-        await asyncio.sleep(1)  # simulate the step doing work
+        await asyncio.sleep(STEP_DELAY_SECONDS)  # simulate the step doing work
 
         if fail_step is not None and (i + 1) == fail_step:
             step.status = "failed"

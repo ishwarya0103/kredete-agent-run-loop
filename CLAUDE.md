@@ -29,6 +29,17 @@ process as the API, so everything is on one origin and one port.
 For the three-scenario walkthrough (normal run, duplicate idempotency key, forced failure), see
 `demo.md` for exact curl commands and expected output.
 
+## How to run the tests
+
+```bash
+pip install -r backend/requirements-dev.txt   # first time only (adds pytest + httpx)
+pytest tests/ -v
+```
+
+`tests/conftest.py` clears the in-memory run store between tests and sets the per-step delay to
+0 (via `STEP_DELAY_SECONDS`) so the suite runs instantly instead of waiting on the real
+simulated work time.
+
 ## API
 
 - `POST /runs` — body `{"goal": "..."}`. Optional `Idempotency-Key` request header: if a key has
@@ -52,6 +63,11 @@ backend/
   main.py                  FastAPI app, in-memory run store, mock tool, run executor,
                             loop bounding, idempotency, credit accounting
   requirements.txt
+  requirements-dev.txt      adds pytest + httpx for the test suite
+tests/
+  conftest.py                autouse fixture: clears state, zeroes step delay
+  test_run_loop.py            10 tests covering the three hard parts
+pytest.ini                    pythonpath config so `import backend.main` resolves
 frontend/
   index.html                single-file UI: goal form, live step list, final output,
                             color-coded terminal states, credits-spent line
