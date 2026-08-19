@@ -1,7 +1,7 @@
 # Progress
 
-## Status: Phase 2 done — loop bounding, idempotency, and exact credit accounting through
-partial failure are all implemented and verified via curl (see "Phase 2 verification" below).
+## Status: Phase 3 done — decisions.md, demo.md, and ai-context-summary.md written for
+submission. All code (phases 1-2) implemented and verified via curl.
 
 ## Built in Phase 1
 - `backend/main.py` — FastAPI app, in-memory `RUNS` dict, `POST /runs`, `GET /runs/{id}`,
@@ -85,6 +85,29 @@ partial failure are all implemented and verified via curl (see "Phase 2 verifica
 
 Full request/response JSON for all four is in the session transcript.
 
+## Built in Phase 3
+
+- `decisions.md` — the ~half-page submission writeup: how the loop was bounded and why, how the
+  mid-run failure is handled (state/credits/retry) and why, how credits are counted precisely,
+  and the one trade-off flagged as least certain (cap enforced live vs. rejected upfront). Pulled
+  directly from the reasoning already in this file — no new justification invented.
+- `demo.md` — exact curl commands for the three required screen-recorded scenarios (normal run,
+  duplicate Idempotency-Key, forced failure), each with what output to expect and a line to say
+  while narrating. Also includes an optional fourth block for the max-steps cap in case that gets
+  asked about live. Requires the server already running (`uvicorn backend.main:app --port 8000`)
+  in a separate terminal.
+- `ai-context-summary.md` — objective record of what was built in each phase, the decisions the
+  user should be able to explain unprompted (idempotency mechanism, why credits aren't refunded,
+  why the cap is enforced live), and specific non-obvious code worth reading closely before
+  recording (the no-`await`-between-check-and-write atomicity in `create_run`, the in-memory
+  design's single-process limitation, the comma-splitting plan generation, the 1-indexed
+  `fail-on-step-N` vs. 0-indexed loop variable, in-place mutation of the run/step objects). This
+  is explicitly *not* the user's own AI note for submission — that's being written separately, by
+  hand.
+- `CLAUDE.md` updated: documents the `fail-on-step-N` and comma-subgoal testing conventions, the
+  `Idempotency-Key` header and status values in the API section, and the new files in the project
+  layout.
+
 ## Left to do / not yet done
 - [ ] Browser smoke test of the actual UI — no browser automation tool was available in this
       session (user chose not to install the Claude in Chrome extension). The HTML/JS was
@@ -94,11 +117,13 @@ Full request/response JSON for all four is in the session transcript.
       running all three scenarios by hand to confirm the UI renders/colors as expected.**
 - [ ] Confirm run/start instructions in CLAUDE.md work from a fully clean checkout (only tested
       from the same working tree used to build it so far).
-- [ ] Screen recording of the three scenarios (per TASK.md submission requirements) — not done
-      yet, that's on the user.
-- [ ] Decisions file (~half page, per TASK.md submission requirements) — the "Decisions to
-      remember" section above covers the content; still needs to be turned into the actual
-      submission doc if the user wants a separate file for that.
+- [ ] Screen recording of the three scenarios (per TASK.md submission requirements) — `demo.md`
+      has the exact commands and expected output ready; recording itself is on the user.
+- [x] Decisions file (~half page, per TASK.md submission requirements) — `decisions.md`.
+- [ ] The user's own AI note (per TASK.md submission requirements) — deliberately not written by
+      AI; `ai-context-summary.md` is reference material for it, not a substitute.
+- [ ] Final submission packaging (repo link/zip, README/one-command-run confirmation) — not
+      started, not requested yet.
 
 ## Open questions for the user
 - Whether enforcing the step cap "as the plan unfolds" (current approach) vs. rejecting the
@@ -108,4 +133,6 @@ Full request/response JSON for all four is in the session transcript.
 ## Git
 - Never `git push` — local commits only, per explicit instruction.
 - Phase 1 committed as `be93e3e` ("Add phase 1: FastAPI run loop endpoint, mocked tool, vanilla
-  JS frontend"). Phase 2 not yet committed — pending user confirmation.
+  JS frontend"). Phase 2 committed as `243d130` ("Add phase 2: loop bounding, idempotency, and
+  exact credit accounting"). Phase 3 (decisions.md, demo.md, ai-context-summary.md, doc updates)
+  not yet committed — pending user confirmation, as with prior phases.

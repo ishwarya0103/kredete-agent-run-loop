@@ -2,7 +2,7 @@
 
 ## Stack
 
-- **Backend**: Python 3 + FastAPI + Uvicorn. In-memory storage only (a plain dict), no database.
+- **Backend**: Python 3 + FastAPI + Uvicorn. In-memory storage only (plain dicts), no database.
 - **Frontend**: single static `frontend/index.html` — vanilla JS, no build step, no framework. Served
   directly by FastAPI so there's no CORS to deal with.
 - **Mocked tool**: a fake "web search" function that returns canned strings per step. No real model
@@ -26,26 +26,54 @@ uvicorn backend.main:app --reload --port 8000
 Then open http://localhost:8000 in a browser — the frontend is served from `/` by the same
 process as the API, so everything is on one origin and one port.
 
+For the three-scenario walkthrough (normal run, duplicate idempotency key, forced failure), see
+`demo.md` for exact curl commands and expected output.
+
 ## API
 
-- `POST /runs` — body `{"goal": "..."}`. Creates a run, starts executing it in the background,
-  returns the run record immediately (status `pending`/`running`).
-- `GET /runs/{id}` — returns the current run record (status, steps so far, output once done).
+- `POST /runs` — body `{"goal": "..."}`. Optional `Idempotency-Key` request header: if a key has
+  been seen before, returns the original run's current record instead of starting a new one
+  (see decisions.md). Creates a run, starts executing it in the background, returns the run
+  record immediately (status `pending`).
+- `GET /runs/{id}` — returns the current run record: status (`pending` / `running` / `completed`
+  / `failed` / `max_steps_exceeded`), steps so far, output, `credits_spent`, `step_cost`.
+
+### Testing conventions built into the mock
+
+- A goal containing `fail-on-step-N` (e.g. `"fail-on-step-2: research X"`) forces the mocked tool
+  to fail on step N (1-indexed), putting the run into `status: "failed"`.
+- A goal with more than 3 comma-separated subgoals produces a plan longer than the 5-step cap
+  (`MAX_STEPS` in `backend/main.py`), putting the run into `status: "max_steps_exceeded"`.
 
 ## Project layout
 
 ```
 backend/
-  main.py            FastAPI app, in-memory run store, mock tool, run executor
+  main.py                  FastAPI app, in-memory run store, mock tool, run executor,
+                            loop bounding, idempotency, credit accounting
   requirements.txt
 frontend/
-  index.html          single-file UI: goal form, live step list, final output
-PROGRESS.md            running log of what's built / left / decisions / open questions
-TASK.md                 the original spec from the client (do not edit)
+  index.html                single-file UI: goal form, live step list, final output,
+                            color-coded terminal states, credits-spent line
+PROGRESS.md                  running log of what's built / left / decisions / open questions
+CLAUDE.md                     this file
+decisions.md                  ~half-page decisions writeup for submission (loop bound, mid-run
+                            failure, credit accounting, the one uncertain trade-off)
+demo.md                       exact curl commands + expected output for the three required
+                            screen-recorded scenarios
+ai-context-summary.md         objective record of what was AI-built and what's worth reading
+                            closely before recording (not the human's own AI note)
+TASK.md                       the original spec from the client (do not edit)
 ```
 
 ## Constraints from the task owner
 
 - Never run `git push`. Local commits only — pushing is done by the human.
-- Phase 1 (current) is happy-path only: no loop bounding, no idempotency/retry handling, no
-  credit accounting. Those are explicitly phase 2.
+- The human writes their own AI note for submission — `ai-context-summary.md` is reference
+  material for that, not a substitute for it.
+
+## Status
+
+Phases 1-3 complete (happy path; loop bounding + idempotency + credit accounting; decisions/demo/
+context docs). See PROGRESS.md for what's left (browser smoke test, screen recording, clean-
+checkout verification).
