@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Kredete Agent Run Loop</title>
+<style>
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    max-width: 640px;
+    margin: 40px auto;
+    padding: 0 16px;
+    color: #1a1a1a;
+  }
+  h1 { font-size: 1.4rem; }
+  form { display: flex; gap: 8px; margin-bottom: 24px; }
+  input[type="text"] {
+    flex: 1;
+    padding: 8px 10px;
+    font-size: 1rem;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+  }
+  button {
+    padding: 8px 16px;
+    font-size: 1rem;
+    border: none;
+    border-radius: 4px;
+    background: #2563eb;
+    color: white;
+    cursor: pointer;
+  }
+  button:disabled { background: #9ca3af; cursor: not-allowed; }
+  #status { font-weight: 600; margin-bottom: 12px; }
+  ul#steps { list-style: none; padding: 0; margin: 0 0 20px; }
+  ul#steps li {
+    padding: 10px 12px;
+    border: 1px solid #e5e7eb;
+    border-radius: 4px;
+    margin-bottom: 6px;
+    background: #f9fafb;
+  }
+  ul#steps li.running { border-color: #2563eb; background: #eff6ff; }
+  ul#steps li.completed { border-color: #16a34a; }
+  .step-desc { font-weight: 500; }
+  .step-result { color: #4b5563; font-size: 0.9rem; margin-top: 4px; }
+  #output {
+    white-space: pre-wrap;
+    background: #f3f4f6;
+    padding: 12px;
+    border-radius: 4px;
+    display: none;
+  }
+</style>
+</head>
+<body>
+  <h1>Agent Run Loop</h1>
+  <form id="run-form">
+    <input type="text" id="goal-input" placeholder="Type a goal, e.g. 'research the best espresso machines under $200'" required />
+    <button type="submit" id="submit-btn">Run</button>
+  </form>
+
+  <div id="status"></div>
+  <ul id="steps"></ul>
+  <pre id="output"></pre>
+
+<script>
+const form = document.getElementById('run-form');
+const goalInput = document.getElementById('goal-input');
+const submitBtn = document.getElementById('submit-btn');
+const statusEl = document.getElementById('status');
+const stepsEl = document.getElementById('steps');
+const outputEl = document.getElementById('output');
+
+let pollHandle = null;
+
+function reset() {
+  statusEl.textContent = '';
+  stepsEl.innerHTML = '';
+  outputEl.style.display = 'none';
+  outputEl.textContent = '';
+}
+
+function render(run) {
+  statusEl.textContent = `Status: ${run.status}`;
+
+  stepsEl.innerHTML = '';
+  for (const step of run.steps) {
+    const li = document.createElement('li');
+    li.className = step.status;
+    const desc = document.createElement('div');
+    desc.className = 'step-desc';
+    desc.textContent = `${step.index + 1}. ${step.description} (${step.status})`;
+    li.appendChild(desc);
+    if (step.result) {
+      const result = document.createElement('div');
+      result.className = 'step-result';
+      result.textContent = step.result;
+      li.appendChild(result);
+    }
+    stepsEl.appendChild(li);
+  }
+
+  if (run.status === 'completed') {
+    outputEl.style.display = 'block';
+    outputEl.textContent = run.output;
+  }
+}
+
+async function poll(runId) {
+  const res = await fetch(`/runs/${runId}`);
+  if (!res.ok) {
+    statusEl.textContent = 'Error fetching run status.';
+    return;
+  }
+  const run = await res.json();
+  render(run);
+
+  if (run.status === 'completed') {
+    clearInterval(pollHandle);
+    submitBtn.disabled = false;
+  }
+}
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const goal = goalInput.value.trim();
+  if (!goal) return;
+
+  reset();
+  submitBtn.disabled = true;
+  if (pollHandle) clearInterval(pollHandle);
+
+  const res = await fetch('/runs', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ goal }),
+  });
+
+  if (!res.ok) {
+    statusEl.textContent = 'Failed to start run.';
+    submitBtn.disabled = false;
+    return;
+  }
+
+  const run = await res.json();
+  render(run);
+  pollHandle = setInterval(() => poll(run.id), 700);
+});
+</script>
+</body>
+</html>
