@@ -41,8 +41,13 @@
   }
   ul#steps li.running { border-color: #2563eb; background: #eff6ff; }
   ul#steps li.completed { border-color: #16a34a; }
+  ul#steps li.failed { border-color: #dc2626; background: #fef2f2; }
   .step-desc { font-weight: 500; }
   .step-result { color: #4b5563; font-size: 0.9rem; margin-top: 4px; }
+  #status.completed { color: #16a34a; }
+  #status.failed { color: #dc2626; }
+  #status.max_steps_exceeded { color: #b45309; }
+  #credits { font-size: 0.9rem; color: #4b5563; margin-bottom: 12px; }
   #output {
     white-space: pre-wrap;
     background: #f3f4f6;
@@ -50,6 +55,8 @@
     border-radius: 4px;
     display: none;
   }
+  #output.failed { background: #fef2f2; }
+  #output.max_steps_exceeded { background: #fffbeb; }
 </style>
 </head>
 <body>
@@ -60,6 +67,7 @@
   </form>
 
   <div id="status"></div>
+  <div id="credits"></div>
   <ul id="steps"></ul>
   <pre id="output"></pre>
 
@@ -68,20 +76,35 @@ const form = document.getElementById('run-form');
 const goalInput = document.getElementById('goal-input');
 const submitBtn = document.getElementById('submit-btn');
 const statusEl = document.getElementById('status');
+const creditsEl = document.getElementById('credits');
 const stepsEl = document.getElementById('steps');
 const outputEl = document.getElementById('output');
+
+const TERMINAL_STATUSES = ['completed', 'failed', 'max_steps_exceeded'];
+const STATUS_LABELS = {
+  pending: 'Pending',
+  running: 'Running',
+  completed: 'Completed',
+  failed: 'Failed',
+  max_steps_exceeded: 'Max steps exceeded',
+};
 
 let pollHandle = null;
 
 function reset() {
   statusEl.textContent = '';
+  statusEl.className = '';
+  creditsEl.textContent = '';
   stepsEl.innerHTML = '';
   outputEl.style.display = 'none';
+  outputEl.className = '';
   outputEl.textContent = '';
 }
 
 function render(run) {
-  statusEl.textContent = `Status: ${run.status}`;
+  statusEl.textContent = `Status: ${STATUS_LABELS[run.status] || run.status}`;
+  statusEl.className = run.status;
+  creditsEl.textContent = `Credits spent: ${run.credits_spent} (${run.step_cost} per completed step)`;
 
   stepsEl.innerHTML = '';
   for (const step of run.steps) {
@@ -100,8 +123,9 @@ function render(run) {
     stepsEl.appendChild(li);
   }
 
-  if (run.status === 'completed') {
+  if (TERMINAL_STATUSES.includes(run.status) && run.output) {
     outputEl.style.display = 'block';
+    outputEl.className = run.status;
     outputEl.textContent = run.output;
   }
 }
@@ -115,7 +139,7 @@ async function poll(runId) {
   const run = await res.json();
   render(run);
 
-  if (run.status === 'completed') {
+  if (TERMINAL_STATUSES.includes(run.status)) {
     clearInterval(pollHandle);
     submitBtn.disabled = false;
   }
